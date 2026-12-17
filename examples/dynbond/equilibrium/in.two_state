@@ -1,0 +1,60 @@
+# Two beads at a frozen separation of 1.0, one possible bond.
+#
+# Mechanics: pair_style zero, so the only energy is the harmonic bond.
+#   bond_coeff 1 K r0  with K = 10.0, r0 = 0.9  =>  U_bond(1.0) = K (r-r0)^2
+#                                                             = 10 * 0.01 = 0.1
+# So forming the bond costs dU = +0.1 in LJ energy units.
+#
+# Target: dPhi = dU + g0 = -kT ln 9 at kT = 1, so
+#   g0 = -ln(9) - 0.1 = -2.1972245773 - 0.1 = -2.2972245773
+# The construction then gives, with nu = 9,
+#   h_on  = nu = 9      (downhill in Phi)
+#   h_off = nu e^-ln9 = 1
+#   P(bound) = 9/10 = 0.9
+#
+# Run:  lmp -in in.two_state -var nsteps 500000 -var seed 20260910
+#       lmp -in in.two_state -var nsteps 400 -var eqd 1     (event rate dump)
+
+variable        nsteps  index 500000
+variable        seed    index 20260910
+variable        nu      index 9.0
+variable        g0      index -2.2972245773362196
+variable        eqd     index 0
+
+units           lj
+atom_style      bond
+boundary        p p p
+
+read_data       data.two_state extra/bond/per/atom 2 extra/special/per/atom 4
+
+pair_style      zero 2.0
+pair_coeff      * *
+bond_style      harmonic
+bond_coeff      1 10.0 0.9
+special_bonds   lj 0.0 1.0 1.0
+
+# frozen geometry: zero velocities and zero net force, so the separation
+# entering the energy is exactly the one the data file sets
+velocity        all set 0.0 0.0 0.0
+fix             hold all setforce 0.0 0.0 0.0
+fix             int  all nve
+timestep        0.001
+
+if "${eqd} == 1" then &
+  "fix eq all bond/kinetic 1 rngseed ${seed} temp target 1.0 solver ssa mode equilibrium g0 ${g0} nu ${nu} eqdump two_state.eqd on btype 1 itype 1 jtype 2 gate 0.0 1.2 maxbond 1 1 off btype 1" &
+else &
+  "fix eq all bond/kinetic 1 rngseed ${seed} temp target 1.0 solver ssa mode equilibrium g0 ${g0} nu ${nu} on btype 1 itype 1 jtype 2 gate 0.0 1.2 maxbond 1 1 off btype 1"
+
+# time-average of the bond count over every timestep: with D = 1e-3 and a
+# total rate of 10, a window flips with probability ~1%, so the
+# per-step sample is a fine-grained estimate of the time average
+variable        nb  equal bonds
+fix             avg all ave/time 1 1 1 v_nb ave running
+
+thermo_style    custom step bonds f_eq[1] f_eq[2] f_avg
+thermo          100000
+run             ${nsteps}
+
+variable        pb equal f_avg
+print           "RESULT bound_fraction ${pb}"
+print           "RESULT n_on $(f_eq[1])  n_off $(f_eq[2])"

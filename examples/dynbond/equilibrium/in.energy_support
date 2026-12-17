@@ -1,0 +1,59 @@
+# Two checks that need no kinetics at all.
+#
+# 1. dU cross-check.  The engine reports dU = +0.1 for forming the 1-2 bond.
+#    Here the same quantity is obtained independently, as the difference of
+#    two LAMMPS potential energies at identical coordinates.
+#
+# 2. Shared support.  With a gate shell that excludes the actual separation
+#    of 1.0, neither direction is admitted, so no event can occur and the
+#    export shows a state with no eligible moves at all.
+#
+# Run:  lmp -in in.energy_support -var mode energy
+#       lmp -in in.energy_support -var mode support
+
+variable        mode  index energy
+
+units           lj
+atom_style      bond
+boundary        p p p
+
+read_data       data.two_state extra/bond/per/atom 2 extra/special/per/atom 4
+
+pair_style      zero 2.0
+pair_coeff      * *
+bond_style      harmonic
+bond_coeff      1 10.0 0.9
+special_bonds   lj 0.0 1.0 1.0
+
+velocity        all set 0.0 0.0 0.0
+fix             hold all setforce 0.0 0.0 0.0
+
+# lj units normalise thermo output per atom by default, and an equal-style
+# variable is evaluated when it is USED, not when it is defined, so both
+# values have to be captured immediately and extensively
+thermo_modify   norm no
+
+if "${mode} == energy" then &
+  "run 0 post no" &
+  "variable e0 equal $(pe:%.17g)" &
+  "print 'ENERGY unbonded ${e0}'" &
+  "create_bonds single/bond 1 1 2" &
+  "run 0 post no" &
+  "variable e1 equal $(pe:%.17g)" &
+  "print 'ENERGY bonded ${e1}'" &
+  "print 'RESULT dU_independent $(v_e1-v_e0:%.17g)'" &
+  quit
+
+# ---- support check: the shell [0.0, 0.95] excludes the separation of 1.0
+fix             int all nve
+timestep        0.001
+fix             eq all bond/kinetic 1 rngseed 20260910 temp target 1.0 &
+                solver ssa mode equilibrium g0 -2.2972245773362196 nu 9.0 &
+                eqdump support.eqd &
+                on  btype 1 itype 1 jtype 2 gate 0.0 0.95 maxbond 1 1 &
+                off btype 1
+
+thermo_style    custom step bonds f_eq[1] f_eq[2]
+thermo          200
+run             1000
+print           "RESULT outside_shell_events $(f_eq[1]+f_eq[2])"

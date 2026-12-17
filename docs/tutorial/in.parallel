@@ -1,0 +1,35 @@
+# The communication-cutoff check.  One exch rule at rc 1.25 with a neighbour
+# skin of 0.5, so in parallel the fix needs a communication cutoff of at
+# least 2 rc plus the skin, 3.0 here.  Nothing is integrated: the question
+# is whether setup accepts the command (README section 8).
+#
+#   for cc in 2.8 3.0 4.4; do for np in 1 2; do
+#     mpirun -np $np lmp -in in.parallel -var ccut $cc -log par_${cc}_${np}.log
+#   done; done
+
+variable        ccut   index 2.8
+variable        rc     index 1.25
+
+units           lj
+dimension       2
+atom_style      bond
+boundary        p p p
+read_data       network2d.data extra/bond/per/atom 4 extra/special/per/atom 25
+pair_style      lj/cut 1.6
+pair_coeff      * * 1.0 1.0 1.6
+bond_style      harmonic
+bond_coeff      1 12.0 1.05
+bond_coeff      2 12.0 0.95
+bond_coeff      3 40.0 1.00
+special_bonds   lj 1.0 1.0 1.0
+neighbor        0.5 bin
+neigh_modify    every 1 delay 0 check yes
+comm_modify     cutoff ${ccut}
+fix             integ all nve
+fix             twod  all enforce2d
+timestep        0.005
+
+fix             dyn all bond/kinetic 10 rngseed 40210 temp target 1.0 mode direct &
+                exch btype 1 ktype 2 rc ${rc} rate expr 0.06
+run             0
+print           "RESULT ccut ${ccut} rc ${rc} accepted"

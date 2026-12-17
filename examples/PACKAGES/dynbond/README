@@ -1,0 +1,38 @@
+DYNBOND package examples: fix bond/kinetic
+
+Both demos are coarse-grained models of dynamic poly(disulfide) networks
+based on thioctic acid (TA = alpha-lipoic acid), the application that
+motivated the fix: TA polymerizes through reversible S-S ring-opening,
+giving a dynamic backbone, while the carboxylate side group supports
+supramolecular crosslinking.  Fe(3+) binds carboxylates into coordination
+crosslinks that stiffen and stabilize the network without removing the S-S
+dynamicity.
+
+in.fe_coordination (+ make_fe_system.py)
+
+  Bead-spring chains carrying carboxylate side beads (valence 1) and free
+  Fe beads (maximum coordination 3).  Demonstrates:
+  - rate-based on/off channels with true Arrhenius constants,
+  - stepwise anti-cooperative binding through coordination-keyed on rates
+    (coord keyword: each successive carboxylate binds an Fe more slowly),
+  - the Bell tension factor on unbinding,
+  - metropolis mode, which gives exact configurational equilibrium for an
+    arbitrary (here harmonic) coordination bond without tabulation.
+  Watch the bonds column approach a steady coordination equilibrium and the
+  audit scalar f_dyn stay bounded (metropolis balance).
+
+in.vitrimer_exchange (+ make_vitrimer.py)
+
+  A percolating network whose strand ends meet in exchangeable S-S bonds,
+  plus free monomers, mimicking dynamic disulfide exchange.  After a step
+  shear the bond-virial shear stress (pxy_relax.dat) decays at the per-bond
+  exchange rate, whose Arrhenius activation energy equals the input Ea of
+  the exch channel, the defining vitrimer behavior.
+
+Run either demo with the data file regenerated first:
+
+  python make_fe_system.py
+  lmp -in in.fe_coordination
+
+  python make_vitrimer.py
+  lmp -in in.vitrimer_exchange

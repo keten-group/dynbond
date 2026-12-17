@@ -1,0 +1,14 @@
+# COUNTEREXAMPLE, hand written.  This is a driven three-state cycle, not
+# anything mode equilibrium can produce: it exists to show the diagnostic
+# detects a violation that no single edge ratio would reveal on its own.
+#
+# Clockwise rates 10, counterclockwise rates 1, all dPhi = 0 so the stated
+# target is uniform.  Stationary populations are equal by symmetry, yet the
+# probability currents are nonzero and the cycle sum is 3 ln 10.
+K 1.0
+E A B 2.3025850929940459 0.0
+E B A 0.0 0.0
+E B C 2.3025850929940459 0.0
+E C B 0.0 0.0
+E C A 2.3025850929940459 0.0
+E A C 0.0 0.0

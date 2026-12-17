@@ -1,0 +1,62 @@
+# mode equilibrium on the same network: no rate is supplied, both event rates
+# are derived from one free-energy offset g0 and one attempt scale nu.  The bond
+# count is then a property of g0, not of a rate ratio the user chose.
+#
+#   for g in -1.0 -2.0 -3.0; do
+#     lmp -in in.equilibrium -var g0 $g -var tag eq$g -log eq$g.log
+#   done
+#
+# Domain: solver ssa, temp target, exactly one on and one off rule on the
+# formation type with a gate shell, no pathways, no rate.
+
+variable        g0      index -2.0
+variable        nu      index 1.0
+variable        tag     index eq
+variable        runtau  index 100
+
+units           lj
+dimension       2
+atom_style      bond
+boundary        p p p
+read_data       network2d.data extra/bond/per/atom 4 extra/special/per/atom 25
+pair_style      lj/cut 1.6
+pair_coeff      * * 1.0 1.0 1.6
+bond_style      harmonic
+bond_coeff      1 12.0 1.05
+bond_coeff      2 12.0 0.95
+bond_coeff      3 40.0 1.00
+special_bonds   lj 1.0 1.0 1.0
+neighbor        0.5 bin
+neigh_modify    every 1 delay 0 check yes
+# twice the longest bond, as in in.network2d (README section 8)
+comm_modify     cutoff 4.4
+fix             integ all nve
+fix             therm all langevin 1.0 1.0 0.5 48279
+fix             twod  all enforce2d
+timestep        0.005
+
+velocity        all create 1.0 8472 mom yes
+pair_style      soft 1.3
+pair_coeff      * * 0.0
+variable        pf equal ramp(0,80)
+fix             push all adapt 1 pair soft a * * v_pf
+thermo          2000
+run             2000
+unfix           push
+pair_style      lj/cut 1.6
+pair_coeff      * * 1.0 1.0 1.6
+run             4000
+
+fix             dyn all bond/kinetic 10 rngseed 40210 temp target 1.0 &
+                mode equilibrium solver ssa nu ${nu} g0 ${g0} &
+                on  btype 1 itype 2 jtype 2 gate 0.85 1.25 maxbond 1 1 &
+                off btype 1
+
+thermo          4000
+thermo_style    custom step time temp bonds f_dyn f_dyn[1] f_dyn[2]
+fix             rec all print 200 "$(time) $(bonds) $(f_dyn[1]) $(f_dyn[2]) 0 0" &
+                file ${tag}.series screen no &
+                title "# time bonds on_events off_events unused unused"
+variable        nsteps equal round(v_runtau/dt)
+run             ${nsteps}
+print           "RESULT tag ${tag} g0 ${g0} nu ${nu} bonds $(bonds) on $(f_dyn[1]) off $(f_dyn[2]) audit $(f_dyn)"

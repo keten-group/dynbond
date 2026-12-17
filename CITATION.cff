@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+type: software
+title: "DYNBOND"
+abstract: "DYNBOND (fix bond/kinetic) is a LAMMPS package for polymer networks with dynamic bonds. Bond formation, breaking, exchange, conversion, and two-bond swaps are stochastic events with rates in inverse time, so that the kinetics do not depend on the check interval."
+authors:
+  - family-names: "Yıldırım"
+    given-names: "Ahmet Burak"
+    orcid: "https://orcid.org/0000-0001-9650-3283"
+    affiliation: "Department of Mechanical Engineering, Northwestern University"
+  - family-names: "Keten"
+    given-names: "Sinan"
+    affiliation: "Department of Mechanical Engineering and Department of Civil and Environmental Engineering, Northwestern University"
+version: "0.1.0"
+date-released: "2026-12-17"
+license: GPL-2.0-only
+repository-code: "https://github.com/keten-group/dynbond"
+keywords:
+  - dynamic bonds
+  - polymer networks
+  - vitrimers
+  - molecular dynamics
+  - LAMMPS

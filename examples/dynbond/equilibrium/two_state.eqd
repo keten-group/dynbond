@@ -1,0 +1,14 @@
+# fix bond/kinetic eqdump version 2
+# One block per SSA enumeration, i.e. per reaction state visited.
+# S <block> <step> <kT> <state>      state = sorted managed bonds a-b:type,... or '-'
+# H <block> <kind> <id1> <id2> <id3> <id4> <bt_from> <bt_to> <logk> <dU> <dPhi> <log_h>
+# kind on: adds id1-id2 of type bt_to; off: removes id1-id2 of type bt_from;
+# conv: retypes id1-id2 from bt_from to bt_to; exch: removes id1-id2, adds
+# id1-id3 (id1 keeper, id2 departing, id3 attacker); swap2: removes id1-id2
+# and id3-id4, adds id1-id3 and id2-id4.  dPhi = dU + sum_b g_b dN_b in
+# mode equilibrium (dU otherwise); log_h is the accepted hazard.
+# compacted from two_state.eqd: first block of each of 2 distinct state(s)
+S 1 1 1 -
+H 1 on 1 2 0 0 0 1 2.1972245773362196 0.09999999999999995 -2.1972245773362196 2.1972245773362196
+S 79 78 1 1-2:1
+H 79 off 1 2 0 0 1 0 2.1972245773362196 -0.09999999999999995 2.1972245773362196 0

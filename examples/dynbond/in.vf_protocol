@@ -1,0 +1,52 @@
+# fix bond/kinetic: supplied non-Arrhenius kinetics under a thermal protocol
+#
+# The dissociation rate is the SYNTHETIC Vogel-Fulcher law
+#     k(T) = 40 exp(-1.6/(T - 0.35))
+# which no Arrhenius pair (A, Ea) can reproduce over a range of T.  It is
+# supplied twice, once as an expression and once as the table generated from
+# it, and the two runs are meant to agree.
+#
+# mode direct means the number IS the event rate: no acceptance factor, so the
+# measured rate is the rate that was typed.
+#
+# temp protocol moves the RATE temperature only.  It is not a thermostat and
+# the frozen configuration here never heats.  An input where the MD system is
+# supposed to follow the protocol must also ramp its thermostat; the two are
+# separate statements and this fix makes only the first.
+#
+# Run:  lmp -in in.vf_protocol
+
+units           lj
+atom_style      bond
+boundary        p p p
+
+read_data       data.dimers extra/bond/per/atom 4 extra/special/per/atom 8
+
+pair_style      zero 2.0
+pair_coeff      * *
+bond_style      zero
+bond_coeff      *
+special_bonds   lj 0.0 1.0 1.0
+
+velocity        all set 0.0 0.0 0.0
+fix             hold all setforce 0.0 0.0 0.0
+fix             int  all nve
+timestep        0.005
+thermo          200
+
+# T(t) = 0.7 + 0.5 t over the 1 tau of this run
+fix             kin all bond/kinetic 10 rngseed 20250909 &
+                temp protocol expr "0.7 + 0.5*t" mode direct &
+                rxlog vf_expr.rxlog &
+                off btype 1 lograte expr "log(40.0) - 1.6/(T - 0.35)"
+
+
+# f_kin is the energy audit; f_kin[2] is the cumulative off-event count
+thermo_style    custom step atoms bonds f_kin f_kin[2]
+
+run             200
+
+# vf_expr.rxlog now holds one M line (semantics), one S line per source, and
+# one W line per window with the frozen T and the START time of the interval
+# that window stands for.  Survival can be checked against the frozen-window
+# sum  prod_w exp(-k(T_w) D)  computed from those W lines alone.

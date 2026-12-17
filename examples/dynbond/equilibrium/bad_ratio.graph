@@ -1,0 +1,6 @@
+# COUNTEREXAMPLE, hand written.  No production mode is meant to produce it.
+# Two states whose stated target is dPhi = -kT ln 9 (so the target ratio is
+# 9), but whose hazards are in the ratio 5.  The residual must be ln(5/9).
+K 1.0
+E unbound bound 1.6094379124341003 -2.1972245773362196
+E bound unbound 0 2.1972245773362196

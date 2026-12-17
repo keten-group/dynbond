@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+log.lammps
+out_*/
+.ipynb_checkpoints/

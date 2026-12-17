@@ -1,0 +1,5 @@
+# COUNTEREXAMPLE, hand written.
+# A forward transition with a positive rate and a positive target weight
+# for both endpoints, and no reverse transition at all.
+K 1.0
+E unbound bound 1.6094379124341003 -2.1972245773362196

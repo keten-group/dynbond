@@ -1,0 +1,74 @@
+# Every combination that mode equilibrium is required to refuse.
+# Each variant must stop with a specific error, not run quietly.
+#
+# Run:  lmp -in in.refuse -var case <name>
+
+variable        case index none
+
+units           lj
+atom_style      bond
+boundary        p p p
+read_data       data.three extra/bond/per/atom 4 extra/special/per/atom 8
+pair_style      zero 2.5
+pair_coeff      * *
+bond_style      harmonic
+bond_coeff      1 10.0 0.9
+special_bonds   lj 0.0 1.0 1.0
+velocity        all set 0.0 0.0 0.0
+fix             hold all setforce 0.0 0.0 0.0
+fix             int  all nve
+timestep        0.001
+
+variable        base string "1 rngseed 7 temp target 1.0 solver ssa mode equilibrium g0 -2.0 nu 9.0"
+
+# --- a rule that also supplies a rate
+if "${case} == rule_rate" then &
+  "fix eq all bond/kinetic ${base} on btype 1 itype 1 jtype 2 gate 0.0 1.2 A 5.0 Ea 1.0 off btype 1"
+
+# --- a supplied rate source on a rule (a table, so the line needs no
+#     nested quotes: LAMMPS cannot parse a quote inside an if-string)
+if "${case} == rule_source" then &
+  "fix eq all bond/kinetic ${base} on btype 1 itype 1 jtype 2 gate 0.0 1.2 off btype 1 lograte table k_flat.tab"
+
+# --- the subcycled solver
+if "${case} == subcycle" then &
+  "fix eq all bond/kinetic 1 rngseed 7 temp target 1.0 solver subcycle mode equilibrium g0 -2.0 nu 9.0 on btype 1 itype 1 jtype 2 gate 0.0 1.2 off btype 1"
+
+# --- a non-uniform rate temperature
+if "${case} == temp_ema" then &
+  "fix eq all bond/kinetic 1 rngseed 7 temp ema 5.0 solver ssa mode equilibrium g0 -2.0 nu 9.0 on btype 1 itype 1 jtype 2 gate 0.0 1.2 off btype 1"
+
+# --- no reverse rule
+if "${case} == no_off" then &
+  "fix eq all bond/kinetic ${base} on btype 1 itype 1 jtype 2 gate 0.0 1.2"
+
+# --- two off rules for one on rule
+if "${case} == two_off" then &
+  "fix eq all bond/kinetic ${base} on btype 1 itype 1 jtype 2 gate 0.0 1.2 off btype 1 off btype 1"
+
+# --- competing named pathways
+if "${case} == pathways" then &
+  "fix eq all bond/kinetic ${base} on btype 1 itype 1 jtype 2 gate 0.0 1.2 off btype 1 pathways 2 path a A 1.0 Ea 0.0 path b A 2.0 Ea 0.0"
+
+# --- a coordination selector
+if "${case} == coord" then &
+  "fix eq all bond/kinetic ${base} on btype 1 itype 1 jtype 2 gate 0.0 1.2 coord 0 0 off btype 1"
+
+# --- a Bell force dependence
+if "${case} == bell" then &
+  "fix eq all bond/kinetic ${base} on btype 1 itype 1 jtype 2 gate 0.0 1.2 off btype 1 bell 0.3"
+
+# --- g0 without the mode
+if "${case} == g0_wrong_mode" then &
+  "fix eq all bond/kinetic 1 rngseed 7 temp target 1.0 solver ssa mode metropolis g0 -2.0 on btype 1 itype 1 jtype 2 rc 1.2 A 5.0 Ea 1.0 off btype 1 A 1.0 Ea 0.0"
+
+# --- the mode without g0 and nu
+if "${case} == missing_inputs" then &
+  "fix eq all bond/kinetic 1 rngseed 7 temp target 1.0 solver ssa mode equilibrium on btype 1 itype 1 jtype 2 gate 0.0 1.2 off btype 1"
+
+# --- an rc proposal sphere instead of a gate shell
+if "${case} == rc_not_gate" then &
+  "fix eq all bond/kinetic ${base} on btype 1 itype 1 jtype 2 rc 1.2 off btype 1"
+
+run             0
+print           "REFUSE_FAILED ${case} ran without an error"

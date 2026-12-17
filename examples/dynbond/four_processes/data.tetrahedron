@@ -1,0 +1,23 @@
+LAMMPS data file: four homogeneous sites on an irregular tetrahedron, no bonds
+# pair distances 1.020 1.020 1.032 1.050 1.023 1.033 (r12 = r13 exactly, the
+# other four distinct): all inside the gate and rc, five distinct edge energies
+
+4 atoms
+0 bonds
+1 atom types
+2 bond types
+
+0.0 12.0 xlo xhi
+0.0 12.0 ylo yhi
+0.0 12.0 zlo zhi
+
+Masses
+
+1 1.0
+
+Atoms # bond
+
+1 1 1 5.00 5.00 5.00
+2 1 1 6.02 5.00 5.00
+3 1 1 5.48 5.90 5.00
+4 1 1 5.52 5.30 5.84

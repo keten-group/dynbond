@@ -1,0 +1,55 @@
+# One type-1 hub with two type-2 partners at frozen, DIFFERENT separations,
+# so the two possible bonds carry different mechanical energies.
+#
+#   bond 1-2 at r = 1.00  ->  dU = 10 (1.00-0.9)^2 = 0.100
+#   bond 1-3 at r = 1.15  ->  dU = 10 (1.15-0.9)^2 = 0.625
+#
+# With maxbond 2 1 all four graphs are admissible:
+#   {}, {1-2}, {1-3}, {1-2,1-3}
+# and with g0 = -(ln 9 + 0.1) the target probabilities are
+#   0.01581278, 0.14231503, 0.08418722, 0.75768497
+#
+# With maxbond 1 1 the doubly bonded graph is inadmissible and only three
+# states exist.  Both variants exercise the same reciprocal construction.
+#
+# Run:  lmp -in in.three -var cap 2 -var nsteps 20000
+#       lmp -in in.three -var cap 1 -var nsteps 20000
+
+variable        nsteps  index 20000
+variable        seed    index 20260910
+variable        nu      index 9.0
+variable        g0      index -2.2972245773362196
+variable        cap     index 2
+
+units           lj
+atom_style      bond
+boundary        p p p
+
+read_data       data.three extra/bond/per/atom 4 extra/special/per/atom 8
+
+pair_style      zero 2.5
+pair_coeff      * *
+bond_style      harmonic
+bond_coeff      1 10.0 0.9
+special_bonds   lj 0.0 1.0 1.0
+
+velocity        all set 0.0 0.0 0.0
+fix             hold all setforce 0.0 0.0 0.0
+fix             int  all nve
+timestep        0.001
+
+fix             eq all bond/kinetic 1 rngseed ${seed} temp target 1.0 &
+                solver ssa mode equilibrium g0 ${g0} nu ${nu} &
+                eqdump three_cap${cap}.eqd &
+                on  btype 1 itype 1 jtype 2 gate 0.0 1.2 maxbond ${cap} 1 &
+                off btype 1
+
+variable        nb  equal bonds
+fix             avg all ave/time 1 1 1 v_nb ave running
+
+thermo_style    custom step bonds f_eq[1] f_eq[2] f_avg
+thermo          10000
+run             ${nsteps}
+
+print           "RESULT mean_bonds $(f_avg)"
+print           "RESULT n_on $(f_eq[1])  n_off $(f_eq[2])"

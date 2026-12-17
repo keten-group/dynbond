@@ -1,0 +1,6 @@
+# a trivial lograte table, only used to prove that a supplied source is refused
+axis T
+ordinate lograte
+units lj
+0.5 0.0
+2.0 0.0

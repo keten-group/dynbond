@@ -1,0 +1,10 @@
+# fix bond/kinetic eqdump version 1
+# One block per SSA enumeration, i.e. per reaction state visited.
+# S <block> <step> <kT> <state>      state = sorted managed bonds t1-t2,... or '-'
+# H <block> <chan> <id1> <id2> <logk> <dU> <dPhi> <log_h>
+# chan is on or off; dPhi = dU + g0*dNb; log_h is the accepted hazard in log space.
+# compacted from underflow.eqd: first block of each of 2 distinct state(s)
+S 1 1 1 -
+H 1 on 1 2 2.1972245773362196 0.09999999999999995 -799.89999999999998 2.1972245773362196
+S 79 78 1 1-2
+H 79 off 1 2 2.1972245773362196 -0.09999999999999995 799.89999999999998 -797.70277542266376

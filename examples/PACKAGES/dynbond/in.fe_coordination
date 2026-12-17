@@ -1,0 +1,54 @@
+# Fe(III)-carboxylate coordination in a coarse-grained poly(thioctic acid)
+# melt, driven by fix bond/kinetic (DYNBOND package).
+#
+# Bead-spring chains carry carboxylate side beads (type 2, valence 1); free
+# Fe beads (type 3) bind up to three of them through dynamic bonds of type 2.
+# Stepwise anti-cooperative binding is modeled with coordination-keyed on
+# rates (each successive carboxylate binds slower), and unbinding carries a
+# Bell tension factor.  Metropolis mode keeps the equilibrium exact for the
+# harmonic coordination bond without requiring a tabulated matched potential.
+#
+# Regenerate the data file with: python make_fe_system.py
+
+units           lj
+atom_style      bond
+boundary        p p p
+
+read_data       data.fe_coordination extra/bond/per/atom 4 extra/special/per/atom 20
+
+pair_style      lj/cut 1.122462
+pair_modify     shift yes
+pair_coeff      * * 1.0 1.0
+bond_style      harmonic
+bond_coeff      1 200.0 0.97      # permanent backbone / side-bead bonds
+bond_coeff      2 40.0 1.0        # Fe-carboxylate coordination bond
+special_bonds   lj 0.0 1.0 1.0
+# Twice the longest bond, with a margin.  An Fe bead carries up to three
+# coordination bonds, so two of its partners are a 1-3 pair up to 2 b_max
+# apart, and the ghost cutoff must cover that or a parallel run stops with
+# "needs ghost atoms from further away".  The longest bond of this run is
+# 1.396.
+comm_modify     cutoff 3.0
+
+minimize        1.0e-4 1.0e-6 500 5000
+reset_timestep  0
+
+velocity        all create 1.0 872634 dist gaussian
+fix             1 all nve
+fix             2 all langevin 1.0 1.0 1.0 287341
+timestep        0.005
+
+# anti-cooperative Fe(III) coordination: the on prefactor drops with the
+# Fe bead's current coordination number (coord matches the itype side)
+
+fix             dyn all bond/kinetic 10 rngseed 918273 temp target 1.0 mode metropolis &
+                on  btype 2 itype 3 jtype 2 rc 1.1 A 40.0 n 0 Ea 2.0 maxbond 3 1 coord 0 * &
+                on  btype 2 itype 3 jtype 2 rc 1.1 A 12.0 n 0 Ea 2.0 maxbond 3 1 coord 1 * &
+                on  btype 2 itype 3 jtype 2 rc 1.1 A 4.0  n 0 Ea 2.0 maxbond 3 1 coord 2 * &
+                off btype 2 A 0.2 n 0 Ea 4.0 bell 0.3
+
+thermo_style    custom step temp press bonds f_dyn f_dyn[1] f_dyn[2] f_dyn[4]
+thermo          1000
+
+run             20000
+write_data      fe_final.data

@@ -1,0 +1,99 @@
+DYNBOND package
+
+Rate-based, temperature-dependent dynamic bonding.
+
+The fix bond/kinetic command replaces the cutoff-plus-probability logic of
+fix bond/create and fix bond/break with true rate constants
+k = A T^n exp(-Ea/kB T) (optionally with a Bell tension factor on bond
+breaking), or with a rate supplied as an expression or a table of the rate
+temperature, a prescribed pressure, or the protocol time.  Candidate events
+are Poisson processes sampled with the first-reaction method inside every
+Nevery window, subcycled automatically so that realized kinetics are
+invariant to the choice of Nevery and dt.  Events are drawn from a
+counter-based RNG (Philox 4x32-10) keyed on the global IDs of the
+participating atoms, the timestep, the channel, and the subcycle index, so
+all MPI ranks agree on every event with zero communication.
+
+Five rule blocks cover four operations on the bond graph, and each conserves
+a different quantity:
+
+  on     bond creation inside a gate shell, with per-type valence caps
+  off    bond breaking, optional Bell factor, optional named pathways whose
+         rates add and whose branch is drawn in proportion
+  exch   bond exchange A-B + C -> A-C + B with a free attacker, conserving
+         the bond count; keeper names the atom type of the end that keeps
+         the bond, for a chemistry whose two bonded ends differ
+  conv   bond-state conversion A-B[b1] -> A-B[b2], changing the type of a
+         live bond in place without touching the graph
+  swap2  two-bond exchange A-B + C-D -> A-C + B-D, conserving the bond count
+         with no free site needed
+
+Every rule that makes, breaks or moves a bond declares the angle, dihedral
+and improper terms its bonds carry (angle T|none, dihedral T|none, improper
+T|none), and the events add and remove those terms with their energy in the
+event dU, as fix bond/create and bond/break do.  A model that
+defines such a style and leaves a rule undeclared is refused.  The term code
+is fix_bond_kinetic_terms.cpp, and term_energy.h evaluates one term.
+
+Every rule may multiply its rate by its local environment (catalyst T R a,
+coop R b): by (1 + a n) with n the atoms of type T within R of the
+candidate's reference beads, and by (1 + b m) with m the managed bonds with
+an end there, read live at the frozen geometry.  The code is
+fix_bond_kinetic_modifiers.cpp.
+
+A rate expression may read live counts, global over the ranks: nbK, the
+managed bonds of bond type K, ncQ, the candidates of rule Q, and nc, those
+of its own rule.  They are read at every enumeration of the exact solver and
+at every subwindow start of the subcycled one, whose subwindows are then cut
+to the total-rate bound at the live rates.  A per-move scheme like M/nb1
+is exact under the exact solver.  The code is fix_bond_kinetic_counts.cpp.
+
+A rate expression of an on, off or conv rule may also read r, the pair
+separation at the frozen geometry, evaluated per candidate in the bound and
+in both solvers, and `accept bond` makes the Metropolis test read the bond
+terms alone, a reproduction option.  The code is
+fix_bond_kinetic_r.cpp.
+
+A per-site exch rule may keep the keeper's departing partners in its draw as
+null outcomes (choose uniform self), and an exch zone may have an inner
+radius (rmin), the literal reading of a break-then-redraw Monte Carlo move.
+The draw is in fix_bond_kinetic_persite.cpp, the inner radius in
+fix_bond_kinetic.cpp.
+
+A fixed unit per atom (unit) makes a managed bond a ring bond or a junction,
+an exch rule may admit only closure or only opening (class), term types may
+follow the atom types along the path and the bond context (termtype,
+bytype), and a unit's own terms retype when its ring opens or closes.  Any
+1-3 and 1-4 weights are accepted, with every re-weighted pair in the event
+energy, and exch and swap2 may filter on same or different molecule.
+The units, the term table and the special weights are in
+fix_bond_kinetic_graph.cpp, the unit terms in fix_bond_kinetic_terms.cpp,
+and the class filter, the candidate walk at zero weight and the pair
+energy of an event in fix_bond_kinetic.cpp.
+
+Acceptance modes: gate (switching only inside the shell where the bonded
+potential is tabulated equal to the pair potential), metropolis (acceptance
+min[1, exp(-dU/kBT)]), direct (the supplied rate is the event rate), and
+equilibrium, which supplies no rate at all and derives every event rate from one
+free-energy target Phi = U + sum_b g_b N_b, so that a move and its reverse
+satisfy detailed balance by construction on a domain the fix enforces at
+setup.  An offset that depends on how many bonds a site holds (gcount)
+types a chemistry whose steps weigh the same bond type differently.
+The fix scalar accumulates the potential energy injected or
+removed by events (energy audit).
+
+Two solvers: a subcycled first-reaction solver for production, and an exact
+continuous-time solver at frozen coordinates that serves as a reference, so
+the discretization error of the first can be measured rather than assumed.
+Mode equilibrium requires the exact solver.
+
+The package was developed for coarse-grained models of dynamically bonded
+polymer networks, e.g. poly(thioctic acid) with Fe3+ carboxylate
+coordination crosslinks.
+
+Documentation: doc/src/fix_bond_kinetic.rst is the command reference.
+Runnable inputs are in examples/dynbond/, including
+examples/dynbond/twod_demos/, where the bond graph is visible in two
+dimensions.
+
+Contributing author: Ahmet Yildirim (Northwestern University)

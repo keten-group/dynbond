@@ -1,0 +1,43 @@
+# All four reaction families competing with prescribed rates on the same
+# four sites, under the default subcycle solver.  Formation makes type-1
+# bonds; conversion moves them to type 2 and back; a free site can attack a
+# type-1 bond; two type-1 bonds can swap partners.
+#
+#   lmp -in in.mixed_direct
+#   lmp -in in.mixed_direct -var solver ssa
+#
+# The rxlog records every event with its family, participants and bond
+# types; the vector output counts each family separately (elements 1-3
+# on/off/exch, 13 and 14 the conversions and swaps after the six per-rule
+# slots).
+
+variable        solver index subcycle
+
+units           lj
+atom_style      bond
+boundary        p p p
+read_data       data.tetrahedron extra/bond/per/atom 4 extra/special/per/atom 8
+pair_style      zero 2.0
+pair_coeff      * *
+bond_style      harmonic
+bond_coeff      1 10.0 0.9
+bond_coeff      2 25.0 1.0
+special_bonds   lj 0.0 1.0 1.0
+velocity        all set 0.0 0.0 0.0
+fix             hold all setforce 0.0 0.0 0.0
+fix             int  all nve
+timestep        0.005
+
+fix             dyn all bond/kinetic 10 rngseed 20260910 temp target 1.0 &
+                mode direct solver ${solver} rxlog mixed_direct_${solver}.rxlog &
+                on    btype 1 itype 1 jtype 1 gate 0.0 1.3 maxbond 1 1 rate expr "2.0" &
+                off   btype 1 rate expr "1.0" &
+                conv  btype 1 to 2 rate expr "1.5" &
+                conv  btype 2 to 1 rate expr "0.5" &
+                exch  btype 1 ktype 1 rc 1.3 rate expr "1.0" &
+                swap2 btype 1 rc 1.3 rate expr "1.0"
+
+thermo_style    custom step bonds f_dyn[1] f_dyn[2] f_dyn[3] f_dyn[13] f_dyn[14]
+thermo          100000
+run             400000
+print           "RESULT on $(f_dyn[1]) off $(f_dyn[2]) exch $(f_dyn[3]) conv $(f_dyn[13]) swap2 $(f_dyn[14])"

@@ -1,0 +1,50 @@
+# Restart behaviour of mode equilibrium.
+#
+#   stage write    run, then write a restart file
+#   stage same     read it back and restate the SAME fix    -> must continue
+#   stage changed  read it back and restate with a new g0   -> must be refused
+#
+# g0 and nu are part of the fix's definition identity, so changing either
+# one between a run and its continuation is a different process and is
+# rejected rather than continued silently.
+#
+# Run:  lmp -in in.restart -var stage write
+#       lmp -in in.restart -var stage same
+#       lmp -in in.restart -var stage changed -var g0 -1.9
+
+variable        stage index write
+variable        g0    index -2.2972245773362196
+
+if "${stage} == write" then &
+  "units lj" &
+  "atom_style bond" &
+  "boundary p p p" &
+  "read_data data.two_state extra/bond/per/atom 2 extra/special/per/atom 4" &
+else &
+  "read_restart eq.rst"
+
+pair_style      zero 2.0
+pair_coeff      * *
+bond_style      harmonic
+bond_coeff      1 10.0 0.9
+special_bonds   lj 0.0 1.0 1.0
+
+velocity        all set 0.0 0.0 0.0
+fix             hold all setforce 0.0 0.0 0.0
+fix             int  all nve
+timestep        0.001
+
+fix             eq all bond/kinetic 1 rngseed 20260910 temp target 1.0 &
+                solver ssa mode equilibrium g0 ${g0} nu 9.0 &
+                on  btype 1 itype 1 jtype 2 gate 0.0 1.2 maxbond 1 1 &
+                off btype 1
+
+variable        nb  equal bonds
+fix             avg all ave/time 1 1 1 v_nb ave running
+thermo_style    custom step bonds f_eq[1] f_eq[2] f_avg
+thermo          50000
+
+run             100000
+
+print           "RESULT stage ${stage} bound_fraction $(f_avg)  n_on $(f_eq[1])  n_off $(f_eq[2])"
+if "${stage} == write" then "write_restart eq.rst"

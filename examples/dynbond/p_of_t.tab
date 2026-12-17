@@ -1,0 +1,10 @@
+# Prescribed pressure CONTROL for in.pressure_barrier.
+# This is a supplied number that rate sources read.  It is not a
+# barostat, and it is not an inferred local stress.
+axis t
+ordinate pressure
+units lj
+0.00   1.0
+0.50   1.0
+1.50   5.0
+3.00   5.0

@@ -1,0 +1,39 @@
+# Bond-state conversion with prescribed rates: one bond of type 1 converts
+# to type 2 at rate 3 and back at rate 1, so it spends 3/4 of the time as
+# type 2 and relaxes at rate 4.  mode direct: the supplied rate IS the
+# event rate.  Both solvers run this input.
+#
+#   lmp -in in.conversion                      (solver ssa)
+#   lmp -in in.conversion -var solver subcycle
+#
+# The bond types are harmonic with different constants, so the conversion
+# changes the potential energy by e2(1.0) - e1(1.0) = 0 - 0.1; the fix
+# scalar accumulates that increment.  The rxlog P lines give the exact time
+# spent in each state under ssa (candidate time of each conv rule).
+
+variable        solver index ssa
+
+units           lj
+atom_style      bond
+boundary        p p p
+read_data       data.pair extra/bond/per/atom 4 extra/special/per/atom 8
+pair_style      zero 2.0
+pair_coeff      * *
+bond_style      harmonic
+bond_coeff      1 10.0 0.9
+bond_coeff      2 25.0 1.0
+special_bonds   lj 0.0 1.0 1.0
+velocity        all set 0.0 0.0 0.0
+fix             hold all setforce 0.0 0.0 0.0
+fix             int  all nve
+timestep        0.001
+
+fix             dyn all bond/kinetic 1 rngseed 20260910 temp target 1.0 &
+                mode direct solver ${solver} rxlog conversion_${solver}.rxlog &
+                conv btype 1 to 2 rate expr "3.0" &
+                conv btype 2 to 1 rate expr "1.0"
+
+thermo_style    custom step f_dyn[9] f_dyn
+thermo          100000
+run             400000
+print           "RESULT conversions $(f_dyn[9])  audit dU $(f_dyn)"

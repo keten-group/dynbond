@@ -1,5 +1,7 @@
 # DYNBOND: rate-based dynamic bonds in LAMMPS
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25395445.svg)](https://doi.org/10.5281/zenodo.25395445)
+
 DYNBOND (`fix bond/kinetic`, version 0.1.0) is a LAMMPS package for
 polymer networks with dynamic bonds (e.g., exchangeable crosslinks in
 vitrimers and reversible stickers in associating networks). Bond

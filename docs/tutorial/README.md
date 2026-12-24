@@ -6,7 +6,7 @@ shipped demonstrations, a model of your own, the files a run writes, the
 choice of a mode and a solver, the two checks a new model has to pass
 before a number is worth quoting, and the parallel settings.
 
-The numbers below are from DYNBOND 0.1.1 with the serial executable, unless
+The numbers below are from DYNBOND 0.1.2 with the serial executable, unless
 stated otherwise. The syntax and the restrictions of every keyword are on
 the command page, `doc/src/fix_bond_kinetic.rst` (as one HTML file in
 `docs/manual.html`).

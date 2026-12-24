@@ -1531,7 +1531,7 @@ void FixBondKinetic::copy_arrays(int i, int j, int /*delflag*/)
 
 void FixBondKinetic::set_arrays(int i)
 {
-  pertemp[i] = 0.0;    // 0 = uninitialized: seeded at the next window
+  pertemp[i] = 0.0;    // 0 = no average yet: see update_pertemp()
   resx[i][0] = resx[i][1] = resx[i][2] = 0.0;
   resx[i][3] = -1.0;    // seen at no window yet
   resl[i].clear();
@@ -2579,10 +2579,16 @@ void FixBondKinetic::update_pertemp(double window)
   };
 
   if (tempmode == TEMP_EMA) {
+    // an atom without an average yet (a new fix, a restart, a new atom)
+    // starts from the global kinetic temperature of this window
+    double sum[2] = {0.0, (double) nlocal}, all[2];
+    for (int i = 0; i < nlocal; i++) sum[0] += kinetic_temp(i);
+    MPI_Allreduce(sum, all, 2, MPI_DOUBLE, MPI_SUM, world);
+    const double tglobal = (all[1] > 0.0) ? all[0] / all[1] : 0.0;
     const double alpha = 1.0 - exp(-window / ema_tau);
     for (int i = 0; i < nlocal; i++) {
-      const double ti = kinetic_temp(i);
-      pertemp[i] = (pertemp[i] <= 0.0) ? ti : (1.0 - alpha) * pertemp[i] + alpha * ti;
+      const double told = (pertemp[i] <= 0.0) ? tglobal : pertemp[i];
+      pertemp[i] = (1.0 - alpha) * told + alpha * kinetic_temp(i);
     }
   } else {    // TEMP_CHUNK: per-chunk kinetic temperature, dim N degrees of freedom
     const int nchunk = cchunk->setup_chunks();
@@ -2603,7 +2609,8 @@ void FixBondKinetic::update_pertemp(double window)
     for (int i = 0; i < nlocal; i++) {
       const int c = ichunk[i];
       const double n = (c > 0) ? chunktemp[nchunk + 1 + c] : 0.0;
-      pertemp[i] = (n > 0.0) ? chunktemp[c] * tfactor / n : t_target;
+      // -1 = no chunk, no temperature: see need_temp()
+      pertemp[i] = (n > 0.0) ? chunktemp[c] * tfactor / n : -1.0;
     }
   }
 
@@ -2631,6 +2638,24 @@ double FixBondKinetic::cand_temp(int i, int j, int k, int l) const
   }
   t /= n;
   return (t > 0.0) ? t : 1.0e-30;
+}
+
+/* ----------------------------------------------------------------------
+   temp chunk: every participant of a candidate needs a chunk.  Called
+   where a rule is known to apply, so that atoms which take part in no
+   candidate may stay outside the chunks
+------------------------------------------------------------------------- */
+
+void FixBondKinetic::need_temp(int i, int j, int k, int l) const
+{
+  if (tempmode != TEMP_CHUNK) return;
+  for (int a : {i, j, k, l})
+    if (a >= 0 && !has_temp(a))
+      error->one(FLERR, Error::NOLASTLINE,
+                 "Fix bond/kinetic temp chunk: atom {} can react but is in no chunk of "
+                 "compute {}, so it has no rate temperature.  Define the chunks so that "
+                 "they hold every atom that can react",
+                 atom->tag[a], chunk_id);
 }
 
 int FixBondKinetic::atom_state(int idx) const
@@ -3551,7 +3576,8 @@ void FixBondKinetic::reach_ahead()
   const double dt = update->dt;
   std::vector<double> pos(3 * (size_t) nlocal), pad(nlocal);
   for (int i = 0; i < nlocal; i++) {
-    const double im = 1.0 / (rmass ? rmass[i] : mass[type[i]]);
+    // force to acceleration, in the units of the run
+    const double im = force->ftm2v / (rmass ? rmass[i] : mass[type[i]]);
     double fn = 0.0, vn = 0.0;
     for (int d = 0; d < 3; d++) {
       pos[3 * (size_t) i + d] = x[i][d] + dt * v[i][d] + dt * dt * f[i][d] * im;
@@ -3908,6 +3934,7 @@ void FixBondKinetic::enumerate_candidates()
     fill_pairbt(type[cd.i], type[cd.j], rsq, cd.cos_lo, cd.cos_hi, bond_bt, true);
     double kb_i, kb_j;
     const double kmax = pair_bound(cd, rsq, any_row, kb_i, kb_j);
+    if (any_row) need_temp(cd.i, cd.jslot);
     double kc = 0.0;
     if (two) {
       bool unused = false;
@@ -4392,15 +4419,20 @@ void FixBondKinetic::enumerate_candidates()
   // proximity neighbours, and the bound takes the largest rate over that
   // interval.  Under ema and chunk every rate is Arrhenius (a supplied rate
   // needs a uniform temperature), A T^n exp(-Ea / kB T), whose maximum over
-  // an interval lies at an end or at T = -Ea / (n kB)
+  // an interval lies at an end or at T = -Ea / (n kB).  An atom without a
+  // temperature (temp chunk, in no chunk) can take part in no event
+  // (need_temp()), so it is left out, and an empty interval, lo > hi, has
+  // the bound 0
   const bool uniform_temp = (tempmode == TEMP_TARGET || tempmode == TEMP_PROTOCOL);
   std::vector<double> tlo, thi;
   if (!uniform_temp) {
     tlo.assign(nall, 0.0);
     thi.assign(nall, 0.0);
     for (int a = 0; a < nall; a++) {
-      tlo[a] = thi[a] = cand_temp(a, a);
+      tlo[a] = has_temp(a) ? cand_temp(a, a) : BIG;
+      thi[a] = has_temp(a) ? tlo[a] : 0.0;
       for (const ProxNb &p : prox[a]) {
+        if (!has_temp(p.slot)) continue;
         const double t = cand_temp(p.slot, p.slot);
         tlo[a] = MIN(tlo[a], t);
         thi[a] = MAX(thi[a], t);
@@ -4409,6 +4441,7 @@ void FixBondKinetic::enumerate_candidates()
   }
   // the largest rate of rule ch for a temperature in [lo, hi]
   auto rate_over = [&](const Channel &ch, double lo, double hi) -> double {
+    if (lo > hi) return 0.0;
     const int q = (int) (&ch - &channels[0]);
     double k = MAX(slot_rate(ch, q, -1, lo, 0.0, nullptr), slot_rate(ch, q, -1, hi, 0.0, nullptr));
     if (ch.src.kind == RateSourceNS::SRC_ARRHENIUS && ch.nexp != 0.0) {
@@ -4560,7 +4593,9 @@ void FixBondKinetic::enumerate_candidates()
       xk.assign(nall, 0.0);
       auto can_keep = [&](int x) { return ch.keeper < 0 || canreach(type[x], ch.keeper); };
       auto can_att = [&](int x) { return canreach(type[x], ch.ktype); };
-      auto kx = [&](int x) { return slot_rate(ch, q, -1, cand_temp(x, x), 0.0, nullptr); };
+      auto kx = [&](int x) {
+        return has_temp(x) ? slot_rate(ch, q, -1, cand_temp(x, x), 0.0, nullptr) : 0.0;
+      };
       for (int a = 0; a < nall; a++) {
         if (prox[a].empty()) continue;
         if (ch.site == SITE_KEEPER) {
@@ -4876,6 +4911,7 @@ void FixBondKinetic::build_swap2_candidates()
                       in(sc.s1, sc.s3, sc.rsq_13, sc.bt13) && in(sc.s2, sc.s4, sc.rsq_24, sc.bt24)))
                   continue;
               }
+              need_temp(sc.s1, sc.s2, sc.s3, sc.s4);
               sc.k = slot_rate(ch, q, -1, cand_temp(sc.s1, sc.s2, sc.s3, sc.s4), 0.0, nullptr);
               scands.push_back(sc);
             }
@@ -4991,6 +5027,7 @@ void FixBondKinetic::build_exch_candidates()
           xc.btype = bt;
           xc.rsq_ac = pc.rsq;
           xc.rsq_ab = pb->rsq;
+          need_temp(a, pb->slot, pc.slot);
           xc.k = slot_rate(ch, c, -1, cand_temp(a, pb->slot, pc.slot), 0.0, nullptr);
           xcands.push_back(xc);
         }

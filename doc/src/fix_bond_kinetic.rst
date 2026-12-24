@@ -5,7 +5,7 @@ fix bond/kinetic command
 
 .. note::
 
-   DYNBOND version 0.1.1.  ``fix bond/kinetic`` belongs to the DYNBOND
+   DYNBOND version 0.1.2.  ``fix bond/kinetic`` belongs to the DYNBOND
    package.  It is not part of an official LAMMPS release.
 
 .. _bk-syntax:
@@ -2631,9 +2631,11 @@ setpoint) and *protocol* a prescribed function or table of the protocol
 time; both are uniform, and the supplied rate sources above require one of
 them.  *ema* maintains a per-atom exponential moving average of the
 kinetic temperature with time constant *tau*, updated every window; the
-rate of a candidate uses the mean of its participants' values.  *chunk*
+rate of a candidate uses the mean of its participants' values.  The average
+of an atom starts from the instantaneous global kinetic temperature.  *chunk*
 computes per-chunk kinetic temperatures from the chunks defined by a
-:doc:`compute chunk/atom <compute_chunk_atom>`.
+:doc:`compute chunk/atom <compute_chunk_atom>`.  Every atom that can react
+must be in a chunk, and the run stops with an error otherwise.
 
 .. _bk-output:
 
@@ -2688,7 +2690,7 @@ The bond topology itself is part of the restart, and so is the accumulated
 simulation time, so a prescribed protocol resumes where it stopped rather
 than restarting at zero.  The event stream continues from the restart
 timestep with the same rngseed keying.  The *ema* temperature accumulator is
-re-initialized from the instantaneous global temperature.
+re-initialized from the instantaneous global kinetic temperature.
 
 This fix computes a global scalar: the cumulative potential energy change
 caused by its events (the energy audit), in energy units.  It also

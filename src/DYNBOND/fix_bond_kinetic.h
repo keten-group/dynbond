@@ -1029,6 +1029,9 @@ class FixBondKinetic : public Fix {
   void check_ghosts();
   void update_pertemp(double window);
   double cand_temp(int i, int j, int k = -1, int l = -1) const;
+  // temp chunk: an atom outside every chunk has no rate temperature
+  bool has_temp(int i) const { return tempmode != TEMP_CHUNK || pertemp[i] >= 0.0; }
+  void need_temp(int i, int j, int k = -1, int l = -1) const;
   int atom_state(int idx) const;
   int find_on_row(int ti, int tj, int ci, int cj, int si, int sj, int &orient) const;
   int find_off_row(int btype, int ti, int tj, int ci, int cj, int si, int sj) const;

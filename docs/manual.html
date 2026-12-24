@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>fix bond/kinetic command (DYNBOND 0.1.1)</title>
+<title>fix bond/kinetic command (DYNBOND 0.1.2)</title>
 <style>
 :root{--side:#343131;--side-fg:#d9d9d9;--blue:#2980b9;--ink:#333a40;--muted:#6b737a;--line:#e1e4e5;
 --code:#f6f8f8;--note:#e7f2fa;--note-h:#6ab0de;--bg:#fcfcfc}
@@ -139,7 +139,7 @@ dd{margin:0 0 8px 24px}
 </head>
 <body>
 <nav aria-label="Contents">
-<div class="top"><b>fix bond/kinetic</b><span>DYNBOND version 0.1.1<br>command reference</span></div>
+<div class="top"><b>fix bond/kinetic</b><span>DYNBOND version 0.1.2<br>command reference</span></div>
 <p>On this page</p>
 <ul>
 <li><a href="#syntax">Syntax</a></li>
@@ -193,7 +193,7 @@ dd{margin:0 0 8px 24px}
 <p><span class="ieq" title="\renewcommand{\AA}{\text{Å}}"><svg focusable="false" height="0.036ex" role="img" style="vertical-align: 0;" viewbox="0 0 16 16" width="0.036ex" xmlns="http://www.w3.org/2000/svg"><g fill="currentColor" stroke="currentColor" stroke-width="0" transform="scale(1,-1)"><g data-mml-node="math"></g></g></svg></span></p>
 <section id="fix-bond-kinetic-command">
 <span id="index-0"></span><h1>fix bond/kinetic command</h1>
-<div class="banner"><b>DYNBOND command reference, version 0.1.1.</b> <code class="docutils literal">fix bond/kinetic</code> belongs to the DYNBOND package. It is not part of an official LAMMPS release, and this page is not part of the LAMMPS manual. Links to other commands go to the official manual at docs.lammps.org.</div>
+<div class="banner"><b>DYNBOND command reference, version 0.1.2.</b> <code class="docutils literal">fix bond/kinetic</code> belongs to the DYNBOND package. It is not part of an official LAMMPS release, and this page is not part of the LAMMPS manual. Links to other commands go to the official manual at docs.lammps.org.</div>
 <section id="syntax">
 <span id="bk-syntax"></span><h2>Syntax</h2>
 <div class="highlight-LAMMPS notranslate"><div class="highlight"><pre><span></span><span class="k">fix </span><span class="nv nv-Identifier">ID</span><span class="w"> </span><span class="nv nv-Identifier">group-ID</span><span class="w"> </span><span class="n">bond</span><span class="o">/</span><span class="n">kinetic</span><span class="w"> </span><span class="n">Nevery</span><span class="w"> </span><span class="n">rngseed</span><span class="w"> </span><span class="n">seed</span><span class="w"> </span><span class="n">temp</span><span class="w"> </span><span class="n">tstyle</span><span class="w"> </span><span class="n">tvalue</span><span class="w"> </span><span class="n">keyword</span><span class="w"> </span><span class="n">values</span><span class="w"> </span><span class="n">...</span><span class="w"> </span><span class="n">channel</span><span class="w"> </span><span class="n">values</span><span class="w"> </span><span class="n">...</span>
@@ -2694,9 +2694,11 @@ setpoint) and <em>protocol</em> a prescribed function or table of the protocol
 time; both are uniform, and the supplied rate sources above require one of
 them.  <em>ema</em> maintains a per-atom exponential moving average of the
 kinetic temperature with time constant <em>tau</em>, updated every window; the
-rate of a candidate uses the mean of its participants’ values.  <em>chunk</em>
+rate of a candidate uses the mean of its participants’ values.  The average
+of an atom starts from the instantaneous global kinetic temperature.  <em>chunk</em>
 computes per-chunk kinetic temperatures from the chunks defined by a
-<a class="reference internal" href="https://docs.lammps.org/compute_chunk_atom.html"><span class="doc">compute chunk/atom</span></a>.</p>
+<a class="reference internal" href="https://docs.lammps.org/compute_chunk_atom.html"><span class="doc">compute chunk/atom</span></a>.  Every atom that can react
+must be in a chunk, and the run stops with an error otherwise.</p>
 </section>
 <section id="restart-fix-modify-output-run-start-stop-minimize-info">
 <span id="bk-output"></span><h2>Restart, fix_modify, output, run start/stop, minimize info</h2>
@@ -2743,7 +2745,7 @@ without any action by the fix.</p>
 simulation time, so a prescribed protocol resumes where it stopped rather
 than restarting at zero.  The event stream continues from the restart
 timestep with the same rngseed keying.  The <em>ema</em> temperature accumulator is
-re-initialized from the instantaneous global temperature.</p>
+re-initialized from the instantaneous global kinetic temperature.</p>
 <p>This fix computes a global scalar: the cumulative potential energy change
 caused by its events (the energy audit), in energy units.  It also
 computes a global vector of length <code class="docutils literal notranslate"><span class="pre">11</span> <span class="pre">+</span> <span class="pre">Nslot</span> <span class="pre">+</span> <span class="pre">4</span> <span class="pre">Nrule</span> <span class="pre">+</span> <span class="pre">Nbt</span></code>, indexed
@@ -3432,7 +3434,7 @@ is under <a class="reference internal" href="#defaults-in-one-place">Defaults in
 </section>
 </section>
 
-<footer>DYNBOND version 0.1.1 command reference. Made from the reStructuredText source of the package
+<footer>DYNBOND version 0.1.2 command reference. Made from the reStructuredText source of the package
 (doc/src/fix_bond_kinetic.rst).</footer>
 </main>
 </body>

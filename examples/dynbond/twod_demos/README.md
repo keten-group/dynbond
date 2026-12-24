@@ -22,10 +22,10 @@ through a crosslink leaves the ghost atoms.
 
 `temperature_cycle_2d.py` warns once, after the hot stage, that the window
 is not small against the residence of an A-B candidate (the judged ratio is
-0.113 at `NEVERY` 10).  It is a genuine reading of this model, not a
-transient.  With `{"NEVERY": 5}` the ratio stays at or below 0.057 and no
-warning appears, and in that one realization the final counts move by a
-few bonds (A-B 275 to 272, A-C 17 to 23).
+0.114 at `NEVERY` 10).  It is a genuine reading of this model, not a
+transient.  With `{"NEVERY": 5}` the ratio stays at or below 0.058 and no
+warning appears, and in that one realization the final counts are
+282 A-B and 14 A-C bonds, against 269 and 14.
 
 ## The model
 
@@ -70,9 +70,9 @@ beads over 210 time units:
 
 | | A-B bonds | A-C bonds | free C |
 |---|---|---|---|
-| cold, before heating | 259 | 18 | 182 |
-| hot | 22 | 218 | 50 |
-| cold again | 275 | 17 | 184 |
+| cold, before heating | 272 | 15 | 186 |
+| hot | 16 | 224 | 49 |
+| cold again | 269 | 14 | 186 |
 
 Each run writes `atoms.dump`, `bonds.dump`, an event log, a `series.txt`
 of the counts against time, a `frames.npz` for a renderer, and a

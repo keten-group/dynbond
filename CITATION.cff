@@ -11,8 +11,8 @@ authors:
   - family-names: "Keten"
     given-names: "Sinan"
     affiliation: "Department of Mechanical Engineering and Department of Civil and Environmental Engineering, Northwestern University"
-version: "0.1.0"
-date-released: "2026-12-18"
+version: "0.1.1"
+date-released: "2026-12-24"
 doi: "10.5281/zenodo.25395445"
 license: GPL-2.0-only
 repository-code: "https://github.com/keten-group/dynbond"

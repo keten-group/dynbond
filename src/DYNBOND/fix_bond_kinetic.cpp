@@ -2569,10 +2569,13 @@ void FixBondKinetic::update_pertemp(double window)
   double *rmass = atom->rmass;
   double *massv = atom->mass;
 
+  // kinetic temperature mvv2e m v^2 / (dim kB), dim the dimension of the run
+  const double tfactor = force->mvv2e / (domain->dimension * kB);
+
   auto kinetic_temp = [&](int i) {
     const double m = rmass ? rmass[i] : massv[type[i]];
     const double vsq = v[i][0] * v[i][0] + v[i][1] * v[i][1] + v[i][2] * v[i][2];
-    return m * vsq / (3.0 * kB);
+    return m * vsq * tfactor;
   };
 
   if (tempmode == TEMP_EMA) {
@@ -2581,7 +2584,7 @@ void FixBondKinetic::update_pertemp(double window)
       const double ti = kinetic_temp(i);
       pertemp[i] = (pertemp[i] <= 0.0) ? ti : (1.0 - alpha) * pertemp[i] + alpha * ti;
     }
-  } else {    // TEMP_CHUNK: per-chunk kinetic temperature, 3N degrees of freedom
+  } else {    // TEMP_CHUNK: per-chunk kinetic temperature, dim N degrees of freedom
     const int nchunk = cchunk->setup_chunks();
     cchunk->compute_ichunk();
     const int *ichunk = cchunk->ichunk;
@@ -2600,7 +2603,7 @@ void FixBondKinetic::update_pertemp(double window)
     for (int i = 0; i < nlocal; i++) {
       const int c = ichunk[i];
       const double n = (c > 0) ? chunktemp[nchunk + 1 + c] : 0.0;
-      pertemp[i] = (n > 0.0) ? chunktemp[c] / (3.0 * n * kB) : t_target;
+      pertemp[i] = (n > 0.0) ? chunktemp[c] * tfactor / n : t_target;
     }
   }
 

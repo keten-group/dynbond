@@ -5,7 +5,7 @@ fix bond/kinetic command
 
 .. note::
 
-   DYNBOND version 0.1.0.  ``fix bond/kinetic`` belongs to the DYNBOND
+   DYNBOND version 0.1.1.  ``fix bond/kinetic`` belongs to the DYNBOND
    package.  It is not part of an official LAMMPS release.
 
 .. _bk-syntax:

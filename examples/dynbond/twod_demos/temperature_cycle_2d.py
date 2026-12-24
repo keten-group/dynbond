@@ -14,7 +14,7 @@ every managed bond, an A tip holding a B cannot also hold a C: the two
 species genuinely compete for the same site.
 
 Arrhenius rates, `mode gate`, with the rate temperature read from the
-running system (`temp ema`).  Cold, the A-B network forms and the C
+running system (`temp ema`).  Cold, the A-B network forms and most C
 linkers float unused.  Hot, A-B melts and A-C forms.  Cold again, A-C
 breaks and the A-B network returns, since the equilibrium constants of
 the two linkers cross between the two hold temperatures.
